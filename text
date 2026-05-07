@@ -1,0 +1,82 @@
+image_generation:
+  composition:
+    layout: "full-body subject emerging from large vertical smartphone UI"
+    framing: "centered, subject breaking out toward camera"
+    camera_angle: "slightly low angle" # <-- editable (eye-level / top-down / dramatic low angle)
+    perspective: "3D composited realism with depth layering"
+    depth_of_field: "moderate, subject sharp, background softly blurred"
+
+subjects:
+  main_subject:
+    type: "Sumo wrestler illustration"
+    appearance:
+      outfit: "red and black mawashi belt with Daruma doll design and kanji '福' (fortune/luck)"
+      accessories: "elaborate symmetrical tattoos in black and blue"
+      expression: "fierce, intense gaze"
+    body_visibility: "full body (important)"
+    pose: "standing firmly with broad stance, arms slightly flexed"
+    motion: "static, powerful presence"
+
+
+  entrant_effect:
+    type: "punch the screen to pieces. " # <-- editable (see variants below)
+    interaction: "subject tearing through digital screen into real world"
+    debris:
+      elements: "glass shards, UI fragments"
+      motion: "flying outward, frozen mid-air"
+    edge_details: "cracked screen edges around portal opening"
+
+    # Suggested alternative entrant effects:
+    variations:
+      - "liquid portal (screen melts into fluid)"
+      - "pixel disintegration (subject forming from pixels)"
+      - "hologram projection (semi-transparent light body)"
+      - "paper tear effect (like ripping poster)"
+      - "neon energy portal (cyberpunk ring)"
+      - "Khói tím, lửa tím và bloody red miste"
+      - "mirror shatter dimensional split"
+
+  digital_interface:
+    type: "social media profile UI" # <-- required
+    layout: "full screen behind subject"
+    clarity: "sharp and readable"
+    elements:
+      - "profile avatar"
+      - "username: Sumo"
+      - "verification badge"
+      - "follower count: 1111"
+      - "bio and location: VN"
+      - "buttons (follow, message)"
+      - "content tabs (posts, reels, photos)"
+    perspective: "slightly tilted backward for depth"
+
+  environment:
+    setting: "minimal studio space"
+    background: "dark neutral gradient"
+    floor: "subtle matte surface with soft reflection"
+
+  lighting:
+    setup: "studio lighting"
+    key_light: "soft frontal light"
+    rim_light: "subtle edge light for separation"
+    effect: "clean highlights on skin and floating debris"
+
+  style:
+    rendering: "hyper-realistic 3D + photo composite"
+    quality: "ultra-detailed, 8k"
+    realism: "cinematic, high-end advertisement look"
+
+  color_palette:
+    primary: "soft pink and neutral tones" # <-- editable
+    secondary: "dark gray / black UI"
+    accents: "skin tones, subtle highlights"
+
+  mood_tone:
+    mood: "empowering, आकर्षक (attractive), modern" # <-- editable
+    tone: "polished, aspirational, slightly surreal"
+
+  constraints:
+    subject_priority: "main subject must dominate foreground"
+    anatomy: "accurate human proportions (avoid AI distortion)"
+    ui_readability: "text and layout must remain clean and structured"
+    interaction: "clear separation between digital layer and real world"
