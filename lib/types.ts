@@ -74,6 +74,32 @@ export interface AdminUser {
   username: string;
 }
 
+// Contact / yêu cầu tư vấn từ form public
+export type ContactStatus = "new" | "read" | "replied" | "archived";
+
+export interface ContactSubmission {
+  id: number;
+  name: string;
+  phone: string;
+  email: string | null;
+  budget: string | null;
+  type: string | null;
+  district: string | null;
+  note: string | null;
+  status: ContactStatus;
+  ip: string | null;
+  user_agent: string | null;
+  source: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ContactFilter {
+  status?: ContactStatus | "";
+  q?: string;
+  limit?: number;
+}
+
 export interface ApartmentFilter {
   district?: string | number;
   type?: ApartmentType | string;

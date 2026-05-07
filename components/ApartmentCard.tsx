@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import type { Apartment } from "@/lib/types";
 import {
   formatArea,
@@ -9,6 +10,8 @@ import { pickHero } from "@/lib/utils/image";
 
 interface Props {
   apartment: Apartment;
+  /** True cho LCP card (item đầu trong hero / featured) — giúp Core Web Vitals tốt hơn */
+  priority?: boolean;
 }
 
 function MetaIcon({ d }: { d: string }) {
@@ -19,12 +22,14 @@ function MetaIcon({ d }: { d: string }) {
   );
 }
 
-export default function ApartmentCard({ apartment }: Props) {
+export default function ApartmentCard({ apartment, priority }: Props) {
   const a = apartment;
   const hero = pickHero(a.hero_image, a.images);
   const isRented = a.status === "rented";
-  return (
-    <Link href={`/can-ho/${a.slug}`} className="aptcard" aria-label={a.name}>
+  const altText = `${a.name} — ${a.district_name || ""} cho thuê`.trim();
+
+  const cardInner = (
+    <>
       <div className="aptcard-image">
         {a.is_featured && !isRented && (
           <span className="aptcard-badge featured">★ Nổi bật</span>
@@ -34,7 +39,15 @@ export default function ApartmentCard({ apartment }: Props) {
           <span className="aptcard-badge">{formatTypeShort(a.type)}</span>
         )}
         <span className="aptcard-price">{formatPriceMonthly(a.price_monthly)}</span>
-        <img src={hero} alt={a.name} loading="lazy" />
+        <Image
+          src={hero}
+          alt={altText}
+          fill
+          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+          priority={priority}
+          loading={priority ? "eager" : "lazy"}
+          style={{ objectFit: "cover" }}
+        />
       </div>
       <div className="aptcard-body">
         <div className="aptcard-meta">
@@ -68,18 +81,47 @@ export default function ApartmentCard({ apartment }: Props) {
           )}
         </div>
         <div className="aptcard-cta">
-          <span className="aptcard-link">
-            Xem chi tiết
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M5 12h14" />
-              <path d="m12 5 7 7-7 7" />
-            </svg>
-          </span>
+          {isRented ? (
+            <span className="aptcard-link aptcard-link--muted">
+              Hết phòng — liên hệ để được tư vấn căn tương tự
+            </span>
+          ) : (
+            <span className="aptcard-link">
+              Xem chi tiết
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M5 12h14" />
+                <path d="m12 5 7 7-7 7" />
+              </svg>
+            </span>
+          )}
           <span style={{ fontSize: 12, color: "var(--text-soft)" }}>
             Cọc {a.deposit_months} tháng
           </span>
         </div>
       </div>
+      {isRented && (
+        <div className="aptcard-rented-overlay" aria-hidden="true">
+          <span className="aptcard-rented-stamp">Đã cho thuê</span>
+        </div>
+      )}
+    </>
+  );
+
+  if (isRented) {
+    return (
+      <article
+        className="aptcard is-rented"
+        aria-label={`${a.name} — đã cho thuê`}
+        aria-disabled="true"
+      >
+        {cardInner}
+      </article>
+    );
+  }
+
+  return (
+    <Link href={`/can-ho/${a.slug}`} className="aptcard" aria-label={a.name}>
+      {cardInner}
     </Link>
   );
 }

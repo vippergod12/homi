@@ -411,21 +411,88 @@ input:focus, textarea:focus, select:focus {
   background: var(--cream-50);
   color: var(--ink-900);
   cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+.nav-toggle:hover {
+  background: var(--cream-100);
+  border-color: var(--sage-300);
+}
+.nav-toggle:active {
+  transform: scale(0.96);
+}
+.nav-toggle svg {
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.nav-toggle[aria-expanded="true"] {
+  background: var(--ink-900);
+  color: var(--cream-50);
+  border-color: var(--ink-900);
+}
+
+/* Backdrop mờ khi drawer mở (đặt phía sau drawer) */
+.nav-backdrop {
+  position: fixed;
+  top: 76px;
+  left: 0; right: 0; bottom: 0;
+  background: rgba(15, 23, 22, 0.4);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 44;
+  transition: opacity 0.28s ease;
+}
+.nav-backdrop.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+@media (min-width: 1024px) {
+  .nav-backdrop { display: none; }
+}
+
+/* Trên mobile rất hẹp (<480px), bỏ nút "Tìm căn hộ" để hamburger
+   đứng riêng cạnh logo cho gọn. Vẫn truy cập được trang /can-ho qua menu. */
+@media (max-width: 479px) {
+  .navbar-cta { display: none; }
 }
 @media (min-width: 1024px) {
   .nav-toggle { display: none; }
 }
+
+/* Drawer slide-down animation: dùng max-height + opacity
+   để feeling "accordion" mượt khi mở/đóng. */
 .nav-drawer {
   position: fixed;
   top: 76px;
   left: 0; right: 0;
   background: var(--cream-50);
-  border-bottom: 1px solid var(--line);
-  padding: 16px 24px 24px;
-  display: none;
+  border-bottom: 1px solid transparent;
+  padding: 0 24px;
+  display: block;
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
   z-index: 45;
+  box-shadow: 0 10px 24px -14px rgba(26, 36, 25, 0);
+  transition:
+    max-height 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.28s ease 0.04s,
+    padding 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    border-bottom-color 0.3s ease,
+    box-shadow 0.3s ease;
 }
-.nav-drawer.open { display: block; }
+.nav-drawer.open {
+  max-height: calc(100vh - 76px);
+  opacity: 1;
+  padding: 14px 24px 22px;
+  border-bottom-color: var(--line);
+  pointer-events: auto;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  box-shadow: 0 10px 24px -14px rgba(26, 36, 25, 0.22);
+}
+
 .nav-drawer a {
   display: block;
   padding: 12px 0;
@@ -433,8 +500,42 @@ input:focus, textarea:focus, select:focus {
   font-weight: 500;
   border-bottom: 1px solid var(--line-soft);
   color: var(--ink-800);
+  /* mỗi link sẽ trượt xuống + fade in nhẹ khi mở */
+  transform: translateY(-6px);
+  opacity: 0;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 0.28s ease,
+              color 0.18s ease;
 }
 .nav-drawer a:last-child { border-bottom: 0; }
+.nav-drawer a:hover {
+  color: var(--sage-700);
+}
+.nav-drawer a.active {
+  color: var(--sage-700);
+  font-weight: 600;
+}
+
+/* Stagger từng link khi drawer mở */
+.nav-drawer.open a {
+  transform: translateY(0);
+  opacity: 1;
+}
+.nav-drawer.open a:nth-child(1) { transition-delay: 0.06s, 0.06s, 0s; }
+.nav-drawer.open a:nth-child(2) { transition-delay: 0.10s, 0.10s, 0s; }
+.nav-drawer.open a:nth-child(3) { transition-delay: 0.14s, 0.14s, 0s; }
+.nav-drawer.open a:nth-child(4) { transition-delay: 0.18s, 0.18s, 0s; }
+.nav-drawer.open a:nth-child(5) { transition-delay: 0.22s, 0.22s, 0s; }
+.nav-drawer.open a:nth-child(6) { transition-delay: 0.26s, 0.26s, 0s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-drawer,
+  .nav-drawer a,
+  .nav-toggle svg {
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+  }
+}
 
 /* ============== Footer ============== */
 .footer {
@@ -729,10 +830,83 @@ input:focus, textarea:focus, select:focus {
   display: flex;
   flex-direction: column;
   transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+  position: relative;
 }
 .aptcard:hover {
   transform: translateY(-4px);
   box-shadow: var(--shadow);
+}
+
+/* ===== Card đã cho thuê: overlay + disable click ===== */
+.aptcard.is-rented {
+  cursor: not-allowed;
+  user-select: none;
+}
+.aptcard.is-rented:hover {
+  transform: none;
+  box-shadow: none;
+  border-color: var(--line);
+}
+.aptcard.is-rented .aptcard-image img {
+  transform: none !important;
+  filter: grayscale(0.35) brightness(0.92);
+}
+.aptcard.is-rented .aptcard-name {
+  color: var(--ink-700);
+}
+.aptcard-link--muted {
+  color: var(--text-soft) !important;
+  font-weight: 600 !important;
+  font-size: 12.5px !important;
+  letter-spacing: 0.02em !important;
+  text-transform: none !important;
+  font-style: italic;
+}
+.aptcard-rented-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(ellipse at center, rgba(15, 23, 22, 0.55) 0%, rgba(15, 23, 22, 0.72) 100%);
+  -webkit-backdrop-filter: blur(1.5px);
+  backdrop-filter: blur(1.5px);
+  border-radius: inherit;
+  pointer-events: none;
+  animation: rented-overlay-in 0.35s ease;
+}
+@keyframes rented-overlay-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+.aptcard-rented-stamp {
+  font-family: var(--font-display), "Cormorant Garamond", Georgia, serif;
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--cream-50);
+  padding: 12px 32px;
+  border: 2px solid rgba(250, 245, 233, 0.9);
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.18);
+  transform: rotate(-6deg);
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.55);
+  box-shadow:
+    0 1px 0 rgba(250, 245, 233, 0.18) inset,
+    0 12px 30px -10px rgba(0, 0, 0, 0.6);
+  text-align: center;
+  line-height: 1;
+  white-space: nowrap;
+}
+@media (max-width: 480px) {
+  .aptcard-rented-stamp {
+    font-size: 22px;
+    padding: 10px 22px;
+    letter-spacing: 0.08em;
+  }
 }
 .aptcard-image {
   position: relative;
@@ -1221,39 +1395,62 @@ input:focus, textarea:focus, select:focus {
 .section-head p { color: var(--text-soft); margin-top: 12px; max-width: 560px; line-height: 1.6; }
 
 /* ============== Contact page ============== */
-.contact-header {
-  max-width: 720px;
-  margin: 36px 0 64px;
-}
-.contact-header h1 {
-  margin-top: 18px;
-}
-.contact-header p {
-  margin-top: 18px;
-  color: var(--text-soft);
-  font-size: 17.5px;
-  line-height: 1.7;
-  max-width: 600px;
-}
-
+/* Layout 2-2: intro+info bên trái, form bên phải (cùng top) */
 .contact-grid {
   display: grid;
   grid-template-columns: 1fr;
   gap: 40px;
   align-items: start;
+  margin-top: 28px;
 }
 @media (min-width: 1024px) {
   .contact-grid {
-    grid-template-columns: 1fr 1.05fr;
-    gap: 56px;
+    grid-template-columns: 1fr 1fr;
+    gap: 64px;
   }
 }
 
 .contact-info {
-  display: grid;
-  grid-template-columns: 1fr;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  align-self: start;
+}
+
+/* Intro block — title + lead trong cột trái */
+.contact-intro {
+  max-width: 520px;
+}
+.contact-intro h1 {
+  margin-top: 18px;
+  font-family: var(--font-display), "Cormorant Garamond", Georgia, serif;
+  font-size: clamp(40px, 5vw, 60px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+.contact-intro p {
+  margin-top: 20px;
+  color: var(--text-soft);
+  font-size: 17px;
+  line-height: 1.7;
+  max-width: 480px;
+}
+
+.contact-info-cards {
+  display: flex;
+  flex-direction: column;
   gap: 14px;
-  align-content: start;
+}
+
+/* Form col — bám top cùng intro */
+.contact-form-col {
+  position: relative;
+}
+@media (min-width: 1024px) {
+  .contact-form-col {
+    align-self: start;
+  }
 }
 
 .contact-card {
@@ -1573,52 +1770,98 @@ input:focus, textarea:focus, select:focus {
   align-items: center;
   justify-content: center;
   padding: 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+@media (max-width: 600px) {
+  .modal-backdrop {
+    padding: 12px;
+    align-items: flex-start;
+    padding-top: 16px;
+  }
+  padding: 24px;
 }
 .modal {
   background: var(--cream-50);
   border-radius: var(--r-lg);
   width: 100%;
   max-width: 720px;
-  max-height: 90vh;
-  overflow-y: auto;
+  max-height: calc(100vh - 48px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   box-shadow: var(--shadow-lg);
+  animation: modal-rise 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
+@media (max-width: 600px) {
+  .modal { max-height: calc(100vh - 32px); }
+}
+@keyframes modal-rise {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
 .modal-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 22px 26px;
+  gap: 12px;
+  padding: 18px 22px;
   border-bottom: 1px solid var(--line);
+  background: var(--cream-50);
+  flex-shrink: 0;
 }
-.modal-header h3 { font-size: 22px; }
-.modal-body { padding: 24px 26px; }
+.modal-header h3 {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+.modal-body {
+  padding: 22px 26px;
+  overflow-y: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  -webkit-overflow-scrolling: touch;
+}
 .modal-footer {
-  padding: 16px 26px 22px;
+  padding: 14px 22px;
   display: flex;
   justify-content: flex-end;
   gap: 10px;
+  flex-wrap: wrap;
   border-top: 1px solid var(--line);
+  background: var(--cream-50);
+  flex-shrink: 0;
 }
 .modal-close {
   background: transparent;
   border: 0;
   cursor: pointer;
   width: 36px; height: 36px;
+  min-width: 36px;
   border-radius: 999px;
   color: var(--ink-700);
-  font-size: 20px;
+  font-size: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.18s ease, color 0.18s ease;
 }
-.modal-close:hover { background: var(--cream-200); }
+.modal-close:hover { background: var(--cream-200); color: var(--ink-900); }
+.modal-close:focus-visible {
+  outline: 2px solid var(--sage-500);
+  outline-offset: 2px;
+}
 
 /* ============== Admin layout (MINT-inspired clean) ============== */
 .admin-shell {
   min-height: 100vh;
   background: var(--cream-100);
   display: grid;
-  grid-template-columns: 260px 1fr;
-}
-@media (max-width: 900px) {
-  .admin-shell { grid-template-columns: 1fr; }
+  /* minmax(0, 1fr) → cho phép cột main thu hẹp dưới content size,
+     tránh table dài làm vỡ layout */
+  grid-template-columns: 260px minmax(0, 1fr);
 }
 .admin-side {
   background: var(--ink-900);
@@ -1632,8 +1875,158 @@ input:focus, textarea:focus, select:focus {
   display: flex;
   flex-direction: column;
 }
-@media (max-width: 900px) {
-  .admin-side { position: static; height: auto; }
+
+/* Mobile top bar + drawer ẩn ở desktop */
+.admin-mobile-bar { display: none; }
+.admin-mobile-overlay { display: none; }
+.admin-side-close { display: none; }
+
+/* ===== Tablet & Mobile (< 1024px): sidebar trở thành drawer ===== */
+@media (max-width: 1023px) {
+  .admin-shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  /* Top bar dính trên cùng */
+  .admin-mobile-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background: var(--ink-900);
+    color: var(--cream-50);
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    border-bottom: 1px solid rgba(250, 245, 233, 0.08);
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
+  }
+  .admin-mobile-burger {
+    width: 40px;
+    height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: 1px solid rgba(250, 245, 233, 0.12);
+    color: var(--cream-50);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+  .admin-mobile-burger:hover {
+    background: rgba(250, 245, 233, 0.06);
+    border-color: rgba(250, 245, 233, 0.24);
+  }
+  .admin-mobile-burger:active { transform: scale(0.96); }
+  .admin-mobile-brand {
+    font-family: var(--font-display), "Cormorant Garamond", Georgia, serif;
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--cream-50);
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    letter-spacing: -0.015em;
+    flex: 1;
+    min-width: 0;
+    text-decoration: none;
+  }
+  .admin-mobile-brand .navbar-logo-mark {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    color: var(--cream-50);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-display), serif;
+    font-weight: 600;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+  .admin-mobile-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: var(--terra-500);
+    color: var(--cream-50);
+    font-size: 12.5px;
+    font-weight: 600;
+    text-decoration: none;
+    box-shadow: 0 4px 12px -4px rgba(186, 90, 50, 0.6);
+  }
+
+  /* Backdrop mờ phía sau drawer */
+  .admin-mobile-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+    z-index: 90;
+    animation: admin-overlay-fade 0.2s ease;
+  }
+  @keyframes admin-overlay-fade {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+
+  /* Sidebar = drawer slide từ PHẢI (cùng phía nút hamburger) */
+  .admin-side {
+    position: fixed;
+    top: 0;
+    right: 0;
+    left: auto;
+    height: 100vh;
+    height: 100dvh;
+    width: min(86vw, 320px);
+    z-index: 100;
+    transform: translateX(100%);
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow: -12px 0 40px -8px rgba(0, 0, 0, 0.5);
+    padding-top: 56px;
+    border-right: 0;
+    border-left: 1px solid rgba(250, 245, 233, 0.06);
+  }
+  .admin-side.is-mobile-open {
+    transform: translateX(0);
+  }
+
+  /* Nút đóng drawer — đặt ở góc trên TRÁI vì drawer trượt từ phải */
+  .admin-side-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    width: 36px;
+    height: 36px;
+    background: transparent;
+    border: 1px solid rgba(250, 245, 233, 0.14);
+    color: var(--cream-50);
+    border-radius: 10px;
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+  .admin-side-close:hover {
+    background: rgba(250, 245, 233, 0.08);
+  }
+
+  /* Khi drawer đóng → vẫn nằm khỏi viewport, không bắt event */
+  .admin-side:not(.is-mobile-open) {
+    pointer-events: none;
+  }
+  .admin-side.is-mobile-open {
+    pointer-events: auto;
+  }
 }
 .admin-brand {
   font-family: var(--font-display), "Cormorant Garamond", Georgia, serif;
@@ -1686,10 +2079,98 @@ input:focus, textarea:focus, select:focus {
 
 .admin-main {
   padding: 36px 40px;
-  max-width: 1320px;
+  min-width: 0;
+  width: 100%;
 }
+@media (max-width: 1180px) { .admin-main { padding: 30px 28px; } }
+@media (max-width: 760px)  { .admin-main { padding: 20px 14px; } }
+
+/* Card không tự giãn theo content cứng — luôn fit vào main column */
+.admin-card { min-width: 0; }
+
+/* ===== Mobile fine-tuning cho admin ===== */
 @media (max-width: 760px) {
-  .admin-main { padding: 24px 18px; }
+  .admin-header {
+    margin-bottom: 22px;
+    padding-bottom: 16px;
+    gap: 12px;
+  }
+  .admin-header h1 {
+    font-size: 26px;
+    line-height: 1.15;
+  }
+  .admin-header .muted {
+    font-size: 13px;
+  }
+  .admin-card {
+    padding: 18px 16px;
+    border-radius: 14px;
+  }
+  .admin-section {
+    padding: 16px 14px;
+    border-radius: 12px;
+  }
+  .toolbar {
+    padding: 12px;
+    gap: 10px;
+  }
+  .toolbar input[type="search"],
+  .toolbar select {
+    flex: 1 1 140px;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  /* Form modal: 2-cột grid inline → stack 1 cột.
+     Override các inline style do trang admin/apartments dùng. */
+  .modal-body div[style*="grid-template-columns: 2fr 1fr"],
+  .modal-body div[style*="grid-template-columns: 1fr 1fr"],
+  .modal-body div[style*="gridTemplateColumns"][style*="2fr 1fr"],
+  .modal-body div[style*="gridTemplateColumns"][style*="1fr 1fr"] {
+    grid-template-columns: 1fr !important;
+  }
+  .modal-body div[style*="repeat(4, 1fr)"],
+  .modal-body div[style*="repeat(3, 1fr)"] {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+
+  /* Modal full screen-ish trên mobile để dễ thao tác */
+  .modal {
+    max-height: calc(100vh - 24px);
+    border-radius: 14px;
+  }
+  .modal-backdrop {
+    padding: 12px;
+  }
+  .modal-header,
+  .modal-footer {
+    padding: 16px;
+  }
+  .modal-body {
+    padding: 16px;
+  }
+
+  /* Dashboard recent contacts: tránh tràn */
+  .recent-contact {
+    flex-wrap: wrap;
+  }
+
+  /* Pagination wrap đẹp hơn */
+  .pagination {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .pagination-controls {
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 480px) {
+  .admin-header h1 { font-size: 22px; }
+  .kpi { padding: 16px 16px; }
+  .kpi-value { font-size: 30px; }
 }
 
 .admin-header {
@@ -1751,11 +2232,12 @@ input:focus, textarea:focus, select:focus {
 
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 18px;
   margin-bottom: 36px;
 }
-@media (max-width: 900px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 1180px) { .kpi-grid { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 760px)  { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
 .kpi {
   background: var(--cream-50);
   border-radius: var(--r);
@@ -2155,6 +2637,58 @@ input:focus, textarea:focus, select:focus {
   border-radius: 8px;
 }
 
+/* ============== FAQ accordion ============== */
+.faq-item {
+  background: var(--cream-50);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 0;
+  transition: box-shadow 0.18s ease, border-color 0.18s ease;
+  overflow: hidden;
+}
+.faq-item[open] {
+  border-color: var(--sage-300);
+  box-shadow: var(--shadow-sm);
+}
+.faq-item > summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 18px 24px;
+  font-weight: 600;
+  font-size: 16px;
+  color: var(--ink-800);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  transition: color 0.18s ease;
+}
+.faq-item > summary::-webkit-details-marker { display: none; }
+.faq-item > summary::after {
+  content: "+";
+  font-size: 22px;
+  font-weight: 400;
+  color: var(--sage-700);
+  flex-shrink: 0;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.faq-item[open] > summary::after {
+  transform: rotate(45deg);
+}
+.faq-item > summary:hover { color: var(--sage-700); }
+.faq-item > p {
+  margin: 0;
+  padding: 0 24px 22px;
+  color: var(--ink-700);
+  line-height: 1.75;
+  font-size: 15px;
+  animation: faq-reveal 0.3s ease;
+}
+@keyframes faq-reveal {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
 /* ============================================================
    Page transitions (App Router template.tsx re-mount)
    ============================================================ */
@@ -2223,6 +2757,965 @@ input:focus, textarea:focus, select:focus {
 a {
   transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
 }
+
+/* ============================================================
+   Admin · Contact submissions
+   ============================================================ */
+
+/* Sidebar badge cho tin chưa đọc */
+.admin-nav a {
+  justify-content: flex-start;
+}
+.admin-nav-badge {
+  margin-left: auto;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--terra-500);
+  color: var(--cream-50);
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  box-shadow: 0 4px 12px -4px rgba(187, 106, 58, 0.6);
+  animation: admin-nav-badge-pulse 2.4s ease-in-out infinite;
+}
+@keyframes admin-nav-badge-pulse {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.06); }
+}
+
+/* KPI có thể bấm (link) */
+.kpi-link {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+}
+.kpi-link:hover {
+  border-color: var(--sage-300);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow);
+}
+.kpi-foot {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--text-soft);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.kpi--alert {
+  background: linear-gradient(140deg, var(--terra-50) 0%, var(--cream-50) 70%);
+  border-color: var(--terra-200);
+}
+.kpi--alert .kpi-value { color: var(--terra-700); }
+.kpi--alert::after {
+  content: "";
+  position: absolute;
+  inset: auto -20px -20px auto;
+  width: 90px;
+  height: 90px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(187, 106, 58, 0.18), transparent 70%);
+  pointer-events: none;
+}
+
+/* Tabs lọc trạng thái */
+.contact-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px;
+  background: var(--cream-100);
+  border: 1px solid var(--line-soft);
+  border-radius: 14px;
+  width: fit-content;
+  max-width: 100%;
+  overflow-x: auto;
+  margin-bottom: 4px;
+}
+.contact-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 0;
+  background: transparent;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink-700);
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+  white-space: nowrap;
+}
+.contact-tab:hover { color: var(--ink-900); background: rgba(255, 255, 255, 0.5); }
+.contact-tab.is-active {
+  background: var(--cream-50);
+  color: var(--ink-900);
+  box-shadow: 0 1px 0 rgba(26, 36, 25, 0.04), var(--shadow-sm);
+}
+.contact-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 7px;
+  background: var(--cream-200);
+  color: var(--ink-700);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.contact-tab.is-active .contact-tab-count {
+  background: var(--sage-700);
+  color: var(--cream-50);
+}
+
+/* Bảng admin: row chưa đọc */
+.admin-table tr.row-unread td {
+  background: var(--terra-50);
+  font-weight: 500;
+}
+.admin-table tr.row-unread:hover td {
+  background: var(--terra-100);
+}
+.dot-unread {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--terra-500);
+  box-shadow: 0 0 0 4px rgba(187, 106, 58, 0.18);
+  animation: dot-pulse 2s ease-in-out infinite;
+}
+@keyframes dot-pulse {
+  0%, 100% { box-shadow: 0 0 0 4px rgba(187, 106, 58, 0.18); }
+  50%      { box-shadow: 0 0 0 7px rgba(187, 106, 58, 0.06); }
+}
+
+/* Status chips */
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+.status-chip--new {
+  background: var(--terra-100);
+  color: var(--terra-700);
+  border-color: var(--terra-200);
+}
+.status-chip--read {
+  background: var(--cream-200);
+  color: var(--ink-700);
+  border-color: var(--cream-300);
+}
+.status-chip--replied {
+  background: var(--sage-100);
+  color: var(--sage-800);
+  border-color: var(--sage-200);
+}
+.status-chip--archived {
+  background: var(--ink-700);
+  color: var(--cream-100);
+}
+
+/* Empty state cho list */
+.empty {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--text-soft);
+}
+.empty h3 {
+  font-family: var(--font-display), "Cormorant Garamond", Georgia, serif;
+  font-size: 22px;
+  color: var(--ink-800);
+  margin-bottom: 6px;
+}
+.empty p { font-size: 14px; }
+
+/* Detail modal */
+.contact-detail-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 18px;
+  flex-wrap: wrap;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.contact-detail-name {
+  font-family: var(--font-display), "Cormorant Garamond", Georgia, serif;
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+  color: var(--ink-900);
+}
+.contact-detail-meta {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  align-items: center;
+}
+.contact-detail-phone,
+.contact-detail-email {
+  font-size: 14px;
+  color: var(--ink-700);
+  text-decoration: none;
+  font-weight: 500;
+}
+.contact-detail-phone:hover,
+.contact-detail-email:hover { color: var(--sage-700); }
+
+.contact-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 24px;
+}
+@media (max-width: 600px) {
+  .contact-detail-grid { grid-template-columns: 1fr; }
+}
+.contact-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.contact-field-label {
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+  font-weight: 600;
+}
+.contact-field-value {
+  font-size: 14.5px;
+  color: var(--ink-900);
+  font-weight: 500;
+  word-break: break-word;
+}
+.contact-detail-note {
+  background: var(--cream-100);
+  border: 1px solid var(--line-soft);
+  border-left: 3px solid var(--sage-400);
+  padding: 14px 16px;
+  border-radius: 10px;
+  font-size: 14.5px;
+  line-height: 1.7;
+  color: var(--ink-800);
+  white-space: pre-wrap;
+}
+
+/* Recent contacts panel trên dashboard */
+.recent-contacts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.recent-contact {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  gap: 14px;
+  align-items: center;
+  padding: 14px 16px;
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  text-decoration: none;
+  color: inherit;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+  background: var(--cream-50);
+}
+.recent-contact:hover {
+  border-color: var(--sage-300);
+  background: var(--cream-100);
+  transform: translateX(2px);
+}
+.recent-contact.is-unread {
+  border-color: var(--terra-200);
+  background: var(--terra-50);
+}
+.recent-contact.is-unread:hover {
+  background: var(--terra-100);
+}
+.recent-contact-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: linear-gradient(140deg, var(--sage-300), var(--sage-600));
+  color: var(--cream-50);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display), "Cormorant Garamond", Georgia, serif;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0;
+  flex-shrink: 0;
+}
+.recent-contact.is-unread .recent-contact-avatar {
+  background: linear-gradient(140deg, var(--terra-300), var(--terra-600));
+}
+.recent-contact-body {
+  min-width: 0;
+}
+.recent-contact-top {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+.recent-contact-top strong {
+  font-size: 14.5px;
+  color: var(--ink-900);
+}
+.recent-contact-meta {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 3px;
+  font-size: 12.5px;
+  color: var(--text-soft);
+}
+.recent-contact-meta span:not(:last-child)::after {
+  content: "·";
+  margin-left: 8px;
+  color: var(--ink-400);
+}
+.recent-contact-note {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--ink-700);
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.recent-contact-time {
+  font-size: 12px;
+  color: var(--text-soft);
+  text-align: right;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* Btn small + form server error */
+.btn-sm {
+  padding: 7px 14px;
+  font-size: 13px;
+  border-radius: 8px;
+}
+.contact-form-server-error {
+  margin-top: 8px;
+  padding: 12px 14px;
+  background: var(--terra-50);
+  border: 1px solid var(--terra-200);
+  border-radius: 10px;
+  color: var(--terra-700);
+  font-size: 13.5px;
+  line-height: 1.55;
+  animation: form-error-shake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+.contact-form-server-error strong {
+  font-weight: 700;
+  margin-right: 4px;
+}
+@keyframes form-error-shake {
+  10%, 90%   { transform: translateX(-1px); }
+  20%, 80%   { transform: translateX(2px); }
+  30%, 50%, 70% { transform: translateX(-3px); }
+  40%, 60%   { transform: translateX(3px); }
+}
+
+/* Mã yêu cầu trong success */
+.success-code {
+  font-size: 14px;
+  color: var(--ink-700);
+  margin-top: -4px;
+  margin-bottom: 4px;
+}
+.success-code strong {
+  color: var(--sage-700);
+  font-size: 16px;
+  letter-spacing: 0.04em;
+}
+
+/* ============================================================
+   Pagination
+   ============================================================ */
+.pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 16px 20px;
+  background: var(--cream-50);
+  border-top: 1px solid var(--line-soft);
+}
+.pagination-info {
+  font-size: 13.5px;
+  color: var(--text-soft);
+}
+.pagination-info strong {
+  color: var(--ink-900);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.pagination-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 38px;
+  height: 38px;
+  padding: 0 12px;
+  background: var(--cream-50);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-700);
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease,
+    transform 0.18s ease;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.pagination-btn:hover:not(:disabled):not(.is-active) {
+  background: var(--cream-100);
+  border-color: var(--sage-300);
+  color: var(--ink-900);
+}
+.pagination-btn:active:not(:disabled):not(.is-active) {
+  transform: translateY(1px);
+}
+.pagination-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.pagination-btn.is-active {
+  background: var(--sage-700);
+  border-color: var(--sage-700);
+  color: var(--cream-50);
+  cursor: default;
+  box-shadow: 0 4px 12px -4px rgba(67, 86, 45, 0.45);
+}
+.pagination-page {
+  font-weight: 600;
+}
+.pagination-gap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 38px;
+  color: var(--text-soft);
+  font-size: 14px;
+  user-select: none;
+}
+
+/* Wrapper cho table có scroll ngang khi viewport hẹp.
+   Cell trong bảng giữ width cố định, KHÔNG wrap chữ → user kéo ngang xem. */
+.admin-table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-color: var(--sage-400) var(--cream-200);
+}
+.admin-table-scroll::-webkit-scrollbar {
+  height: 10px;
+}
+.admin-table-scroll::-webkit-scrollbar-track {
+  background: var(--cream-100);
+}
+.admin-table-scroll::-webkit-scrollbar-thumb {
+  background: var(--sage-300);
+  border-radius: 6px;
+  border: 2px solid var(--cream-100);
+}
+.admin-table-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--sage-500);
+}
+.admin-table-scroll .admin-table {
+  min-width: 1280px;
+  table-layout: fixed;
+}
+.admin-table-scroll .admin-table th,
+.admin-table-scroll .admin-table td {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Cell cho phép xuống dòng (vd: tên căn hộ kèm slug bên dưới) */
+.admin-table-scroll .admin-table .cell-stack > div {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Width cứng cho từng cột bảng admin căn hộ */
+.admin-table-scroll .admin-table.cols-apartments th:nth-child(1),
+.admin-table-scroll .admin-table.cols-apartments td:nth-child(1) { width: 360px; }
+.admin-table-scroll .admin-table.cols-apartments th:nth-child(2),
+.admin-table-scroll .admin-table.cols-apartments td:nth-child(2) { width: 240px; }
+.admin-table-scroll .admin-table.cols-apartments th:nth-child(3),
+.admin-table-scroll .admin-table.cols-apartments td:nth-child(3) { width: 90px; }
+.admin-table-scroll .admin-table.cols-apartments th:nth-child(4),
+.admin-table-scroll .admin-table.cols-apartments td:nth-child(4) { width: 160px; }
+.admin-table-scroll .admin-table.cols-apartments th:nth-child(5),
+.admin-table-scroll .admin-table.cols-apartments td:nth-child(5) { width: 180px; }
+.admin-table-scroll .admin-table.cols-apartments th:nth-child(6),
+.admin-table-scroll .admin-table.cols-apartments td:nth-child(6) { width: 80px; }
+.admin-table-scroll .admin-table.cols-apartments th:nth-child(7),
+.admin-table-scroll .admin-table.cols-apartments td:nth-child(7) { width: 80px; }
+
+/* Width cứng cho từng cột bảng admin liên hệ */
+.admin-table-scroll .admin-table.cols-contacts th:nth-child(1),
+.admin-table-scroll .admin-table.cols-contacts td:nth-child(1) { width: 50px; }
+.admin-table-scroll .admin-table.cols-contacts th:nth-child(2),
+.admin-table-scroll .admin-table.cols-contacts td:nth-child(2) { width: 220px; }
+.admin-table-scroll .admin-table.cols-contacts th:nth-child(3),
+.admin-table-scroll .admin-table.cols-contacts td:nth-child(3) { width: 160px; }
+.admin-table-scroll .admin-table.cols-contacts th:nth-child(4),
+.admin-table-scroll .admin-table.cols-contacts td:nth-child(4) { width: 280px; }
+.admin-table-scroll .admin-table.cols-contacts th:nth-child(5),
+.admin-table-scroll .admin-table.cols-contacts td:nth-child(5) { width: 140px; }
+.admin-table-scroll .admin-table.cols-contacts th:nth-child(6),
+.admin-table-scroll .admin-table.cols-contacts td:nth-child(6) { width: 200px; }
+.admin-table-scroll .admin-table.cols-contacts th:nth-child(7),
+.admin-table-scroll .admin-table.cols-contacts td:nth-child(7) { width: 80px; }
+
+/* Width cứng cho từng cột bảng admin khu vực */
+.admin-table-scroll .admin-table.cols-districts th:nth-child(1),
+.admin-table-scroll .admin-table.cols-districts td:nth-child(1) { width: 70px; }
+.admin-table-scroll .admin-table.cols-districts th:nth-child(2),
+.admin-table-scroll .admin-table.cols-districts td:nth-child(2) { width: 380px; }
+.admin-table-scroll .admin-table.cols-districts th:nth-child(3),
+.admin-table-scroll .admin-table.cols-districts td:nth-child(3) { width: 280px; }
+.admin-table-scroll .admin-table.cols-districts th:nth-child(4),
+.admin-table-scroll .admin-table.cols-districts td:nth-child(4) { width: 110px; }
+.admin-table-scroll .admin-table.cols-districts th:nth-child(5),
+.admin-table-scroll .admin-table.cols-districts td:nth-child(5) { width: 80px; }
+
+/* ===== Bảng "Cập nhật gần đây" ở dashboard /admin (5 cột) =====
+   Min-width nhỏ hơn để vẫn buộc scroll ngang dưới ~1000px
+   nhưng không đẩy quá rộng trên desktop. */
+.admin-table-scroll .admin-table.cols-recent {
+  min-width: 1000px;
+}
+.admin-table-scroll .admin-table.cols-recent th:nth-child(1),
+.admin-table-scroll .admin-table.cols-recent td:nth-child(1) { width: 320px; }
+.admin-table-scroll .admin-table.cols-recent th:nth-child(2),
+.admin-table-scroll .admin-table.cols-recent td:nth-child(2) { width: 220px; }
+.admin-table-scroll .admin-table.cols-recent th:nth-child(3),
+.admin-table-scroll .admin-table.cols-recent td:nth-child(3) { width: 120px; }
+.admin-table-scroll .admin-table.cols-recent th:nth-child(4),
+.admin-table-scroll .admin-table.cols-recent td:nth-child(4) { width: 180px; }
+.admin-table-scroll .admin-table.cols-recent th:nth-child(5),
+.admin-table-scroll .admin-table.cols-recent th:nth-child(5),
+.admin-table-scroll .admin-table.cols-recent td:nth-child(5) { width: 160px; }
+
+/* Cố định chiều cao record cho mọi bảng admin scroll → tránh
+   nội dung giật/co giãn theo độ dài chữ trong từng dòng. */
+.admin-table-scroll .admin-table tbody tr {
+  height: 64px;
+}
+.admin-table-scroll .admin-table tbody tr td {
+  vertical-align: middle;
+}
+/* Ô có nhiều dòng (cell-stack) cho phép cao hơn 1 chút */
+.admin-table-scroll .admin-table.cols-recent tbody tr,
+.admin-table-scroll .admin-table.cols-apartments tbody tr,
+.admin-table-scroll .admin-table.cols-districts tbody tr {
+  height: 72px;
+}
+
+/* ============================================================
+   Row menu (kebab dropdown 3 chấm dọc)
+   ============================================================ */
+.row-menu-trigger {
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 8px;
+  color: var(--ink-500);
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+.row-menu-trigger:hover {
+  background: var(--cream-100);
+  color: var(--ink-900);
+  border-color: var(--line-soft);
+}
+.row-menu-trigger.is-open {
+  background: var(--cream-200);
+  color: var(--ink-900);
+  border-color: var(--line);
+}
+.row-menu-trigger:focus-visible {
+  outline: 2px solid var(--sage-500);
+  outline-offset: 2px;
+}
+
+.row-menu {
+  position: fixed;
+  z-index: 200;
+  min-width: 200px;
+  background: var(--cream-50);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 16px 40px -12px rgba(26, 36, 25, 0.22),
+    0 4px 12px -4px rgba(26, 36, 25, 0.10);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  animation: row-menu-pop 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: top right;
+}
+@keyframes row-menu-pop {
+  from { opacity: 0; transform: translateY(-4px) scale(0.96); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.row-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  width: 100%;
+  text-align: left;
+  font-size: 13.5px;
+  font-weight: 500;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  color: var(--ink-800);
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+  white-space: nowrap;
+}
+.row-menu-item:hover:not(:disabled) {
+  background: var(--cream-100);
+  color: var(--ink-900);
+}
+.row-menu-item:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.row-menu-item--primary {
+  color: var(--sage-700);
+}
+.row-menu-item--primary:hover:not(:disabled) {
+  background: var(--sage-50);
+  color: var(--sage-800);
+}
+.row-menu-item--danger {
+  color: var(--terra-700);
+}
+.row-menu-item--danger:hover:not(:disabled) {
+  background: var(--terra-50);
+  color: var(--terra-700);
+}
+.row-menu-icon {
+  width: 16px;
+  height: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: currentColor;
+  opacity: 0.75;
+}
+.row-menu-divider {
+  height: 1px;
+  background: var(--line-soft);
+  margin: 4px 4px;
+}
+
+/* ============================================================
+   Switch toggle (còn phòng / đã cho thuê)
+   ============================================================ */
+.switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+.switch--sm { width: 36px; height: 20px; }
+.switch--md { width: 44px; height: 24px; }
+
+.switch::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--terra-300);
+  transition: background 0.24s ease, box-shadow 0.24s ease;
+}
+.switch.is-on::before {
+  background: var(--sage-600);
+}
+.switch:hover:not(:disabled)::before {
+  filter: brightness(1.05);
+}
+.switch:focus-visible::before {
+  box-shadow: 0 0 0 3px rgba(107, 131, 72, 0.25);
+}
+
+.switch-thumb {
+  position: relative;
+  background: var(--cream-50);
+  border-radius: 50%;
+  z-index: 1;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.24s ease;
+  box-shadow: 0 2px 4px rgba(26, 36, 25, 0.18),
+    0 1px 2px rgba(26, 36, 25, 0.12);
+}
+.switch--sm .switch-thumb { width: 14px; height: 14px; margin-left: 3px; }
+.switch--md .switch-thumb { width: 18px; height: 18px; margin-left: 3px; }
+.switch--sm.is-on .switch-thumb { transform: translateX(16px); }
+.switch--md.is-on .switch-thumb { transform: translateX(20px); }
+
+.switch:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+.switch:disabled::before { background: var(--ink-400); }
+
+/* Label đi kèm switch trong bảng admin */
+.status-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.status-label {
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.status-label--available  { color: var(--sage-700); }
+.status-label--rented     { color: var(--terra-700); }
+.status-label--maintenance { color: var(--ink-500); }
+
+/* ============================================================
+   Rich text editor (TipTap)
+   ============================================================ */
+.rte {
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--cream-50);
+  overflow: hidden;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.rte:focus-within {
+  border-color: var(--sage-500);
+  box-shadow: 0 0 0 3px rgba(107, 131, 72, 0.12);
+}
+
+.rte-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 8px;
+  background: var(--cream-100);
+  border-bottom: 1px solid var(--line-soft);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.rte-toolbar-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  padding: 0 4px;
+  border-right: 1px solid var(--line-soft);
+}
+.rte-toolbar-group:last-child { border-right: 0; }
+
+.rte-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-700);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.rte-btn:hover:not(:disabled):not(.is-active) {
+  background: var(--cream-200);
+  color: var(--ink-900);
+}
+.rte-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.rte-btn.is-active {
+  background: var(--sage-700);
+  color: var(--cream-50);
+  border-color: var(--sage-700);
+}
+.rte-btn:focus-visible {
+  outline: 2px solid var(--sage-500);
+  outline-offset: 1px;
+}
+
+.rte .ProseMirror,
+.rte-content {
+  padding: 18px 22px;
+  outline: none;
+  min-height: 220px;
+  max-height: 60vh;
+  overflow-y: auto;
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--ink-800);
+}
+.rte .ProseMirror:focus { outline: none; }
+.rte .ProseMirror > *:first-child { margin-top: 0; }
+.rte .ProseMirror > *:last-child { margin-bottom: 0; }
+.rte .ProseMirror p {
+  margin: 0 0 12px;
+}
+.rte .ProseMirror h2 {
+  font-family: var(--font-display), "Cormorant Garamond", Georgia, serif;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  margin: 20px 0 10px;
+  line-height: 1.25;
+  color: var(--ink-900);
+}
+.rte .ProseMirror h3 {
+  font-size: 17px;
+  font-weight: 700;
+  margin: 16px 0 8px;
+  color: var(--ink-900);
+}
+.rte .ProseMirror strong { font-weight: 700; color: var(--ink-900); }
+.rte .ProseMirror em { font-style: italic; }
+.rte .ProseMirror u { text-decoration: underline; text-decoration-color: currentColor; }
+.rte .ProseMirror s { text-decoration: line-through; opacity: 0.85; }
+.rte .ProseMirror ul,
+.rte .ProseMirror ol {
+  padding-left: 22px;
+  margin: 8px 0 14px;
+}
+.rte .ProseMirror ul { list-style: disc; }
+.rte .ProseMirror ol { list-style: decimal; }
+.rte .ProseMirror li { margin: 4px 0; }
+.rte .ProseMirror li > p { margin: 0; }
+.rte .ProseMirror blockquote {
+  margin: 14px 0;
+  padding: 10px 16px;
+  border-left: 3px solid var(--sage-400);
+  background: var(--cream-100);
+  font-style: italic;
+  color: var(--ink-700);
+  border-radius: 0 8px 8px 0;
+}
+.rte .ProseMirror a,
+.rte .ProseMirror .rte-link {
+  color: var(--sage-700);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+.rte .ProseMirror a:hover { color: var(--sage-800); }
+
+/* Placeholder ký hiệu khi rỗng */
+.rte .ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  color: var(--text-soft);
+  pointer-events: none;
+  height: 0;
+  font-style: italic;
+}
+
+/* Render lại nội dung HTML đã lưu trên trang public */
+.rte-output {
+  font-size: 16px;
+  line-height: 1.8;
+  color: var(--ink-700);
+}
+.rte-output > *:first-child { margin-top: 0; }
+.rte-output > *:last-child  { margin-bottom: 0; }
+.rte-output p { margin: 0 0 14px; }
+.rte-output h2 {
+  font-family: var(--font-display), "Cormorant Garamond", Georgia, serif;
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  margin: 28px 0 12px;
+  line-height: 1.25;
+  color: var(--ink-900);
+}
+.rte-output h3 {
+  font-size: 19px;
+  font-weight: 700;
+  margin: 22px 0 10px;
+  color: var(--ink-900);
+}
+.rte-output strong { font-weight: 700; color: var(--ink-900); }
+.rte-output em { font-style: italic; }
+.rte-output u { text-decoration: underline; }
+.rte-output s { text-decoration: line-through; opacity: 0.8; }
+.rte-output ul,
+.rte-output ol {
+  padding-left: 22px;
+  margin: 10px 0 16px;
+}
+.rte-output ul { list-style: disc; }
+.rte-output ol { list-style: decimal; }
+.rte-output li { margin: 6px 0; }
+.rte-output blockquote {
+  margin: 18px 0;
+  padding: 14px 20px;
+  border-left: 3px solid var(--sage-400);
+  background: var(--cream-100);
+  font-style: italic;
+  color: var(--ink-700);
+  border-radius: 0 10px 10px 0;
+}
+.rte-output a {
+  color: var(--sage-700);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+.rte-output a:hover { color: var(--sage-800); }
 
 /* Tôn trọng người dùng tắt animation (a11y) */
 @media (prefers-reduced-motion: reduce) {

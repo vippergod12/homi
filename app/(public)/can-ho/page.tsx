@@ -3,7 +3,11 @@ import Link from "next/link";
 import { getApartments, getDistricts } from "@/lib/data";
 import ApartmentCard from "@/components/ApartmentCard";
 import ApartmentFilterBar from "./ApartmentFilterBar";
-import { breadcrumbJsonLd } from "@/lib/seo/jsonld";
+import {
+  apartmentListJsonLd,
+  breadcrumbJsonLd,
+  collectionPageJsonLd,
+} from "@/lib/seo/jsonld";
 import { getSiteUrl, SITE_NAME } from "@/lib/seo/siteConfig";
 
 export const revalidate = 60;
@@ -50,13 +54,32 @@ export default async function ApartmentListPage({
     }).catch(() => []),
   ]);
 
+  const base = getSiteUrl();
   const breadcrumb = breadcrumbJsonLd([
-    { name: "Trang chủ", url: getSiteUrl() },
-    { name: "Căn hộ cho thuê", url: `${getSiteUrl()}/can-ho` },
+    { name: "Trang chủ", url: base },
+    { name: "Căn hộ cho thuê", url: `${base}/can-ho` },
   ]);
+  const itemList = apartmentListJsonLd(
+    apartments,
+    `${base}/can-ho`,
+    `Căn hộ cho thuê — ${SITE_NAME}`
+  );
+  const collection = collectionPageJsonLd(
+    `${base}/can-ho`,
+    `Căn hộ cho thuê — ${SITE_NAME}`,
+    `Toàn bộ ${apartments.length} căn hộ chung cư đang cho thuê tại TP.HCM trên ${SITE_NAME}.`
+  );
 
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(collection) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList) }}
+      />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumb) }}
@@ -103,7 +126,9 @@ export default async function ApartmentListPage({
                 </Link>
               </div>
             ) : (
-              apartments.map((a) => <ApartmentCard key={a.id} apartment={a} />)
+              apartments.map((a, i) => (
+                <ApartmentCard key={a.id} apartment={a} priority={i < 3} />
+              ))
             )}
           </div>
         </div>

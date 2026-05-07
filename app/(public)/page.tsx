@@ -7,6 +7,8 @@ import Process from "@/components/home/Process";
 import Story from "@/components/home/Story";
 import Testimonials from "@/components/home/Testimonials";
 import BigCTA from "@/components/home/BigCTA";
+import { apartmentListJsonLd } from "@/lib/seo/jsonld";
+import { getSiteUrl, SITE_NAME } from "@/lib/seo/siteConfig";
 
 export const revalidate = 60;
 
@@ -21,9 +23,21 @@ async function safeHomeBundle() {
 export default async function HomePage() {
   const { hero, featured, districts, latest } = await safeHomeBundle();
   const heroList = hero.length ? hero : featured.slice(0, 2);
+  const featuredList = featured.length ? featured : latest;
+  const featuredItemList = apartmentListJsonLd(
+    featuredList.slice(0, 12),
+    `${getSiteUrl()}/`,
+    `Căn hộ nổi bật — ${SITE_NAME}`
+  );
 
   return (
     <>
+      {featuredList.length > 0 && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(featuredItemList) }}
+        /> 
+      )}
       <Hero hero={heroList} />
       <Marquee />
       <DistrictsBento districts={districts} />

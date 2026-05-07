@@ -10,6 +10,7 @@ import {
   unauthorized,
 } from "@/lib/server/http";
 import { slugify } from "@/lib/utils/slug";
+import { sanitizeRichText } from "@/lib/utils/sanitize";
 import { revalidatePath } from "next/cache";
 
 export const dynamic = "force-dynamic";
@@ -74,7 +75,9 @@ export async function PUT(req: NextRequest, { params }: Ctx) {
         body?.water_rate !== undefined ? Number(body.water_rate) : a.water_rate,
         body?.min_lease_months !== undefined ? Number(body.min_lease_months) : a.min_lease_months,
         Array.isArray(body?.amenities) ? body.amenities : a.amenities,
-        body?.description ?? a.description,
+        body?.description !== undefined
+          ? sanitizeRichText(body.description) || null
+          : a.description,
         body?.short_description ?? a.short_description,
         body?.hero_image ?? a.hero_image,
         Array.isArray(body?.images) ? body.images : a.images,

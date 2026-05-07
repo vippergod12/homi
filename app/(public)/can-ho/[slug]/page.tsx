@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { getApartment, getRelatedApartments, getAllApartmentSlugs } from "@/lib/data";
 import {
@@ -52,13 +53,17 @@ export async function generateMetadata({
       description: desc,
       url,
       type: "article",
-      images: [pickHero(a.hero_image, a.images)],
+      // OG image được auto-generate bởi `app/(public)/can-ho/[slug]/opengraph-image.tsx`
+      // bao gồm ảnh thật của căn hộ + giá + tên — đẹp hơn ảnh raw.
     },
     twitter: {
       card: "summary_large_image",
       title: a.name,
       description: desc,
-      images: [pickHero(a.hero_image, a.images)],
+    },
+    other: {
+      "og:price:amount": String(a.price_monthly),
+      "og:price:currency": "VND",
     },
   };
 }
@@ -159,22 +164,58 @@ export default async function ApartmentDetail({
           {/* Gallery */}
           <div className="detail-gallery">
             <div>
-              <img src={gallery[0]} alt={a.name} />
+              <Image
+                src={gallery[0]}
+                alt={`${a.name} — ảnh chính`}
+                fill
+                sizes="(max-width: 768px) 100vw, 60vw"
+                priority
+                fetchPriority="high"
+                style={{ objectFit: "cover" }}
+              />
             </div>
             <div>
-              <img src={gallery[1] || gallery[0]} alt={a.name} />
+              <Image
+                src={gallery[1] || gallery[0]}
+                alt={`${a.name} — ảnh 2`}
+                fill
+                sizes="(max-width: 768px) 100vw, 30vw"
+                loading="lazy"
+                style={{ objectFit: "cover" }}
+              />
             </div>
             <div>
-              <img src={gallery[2] || gallery[1] || gallery[0]} alt={a.name} />
+              <Image
+                src={gallery[2] || gallery[1] || gallery[0]}
+                alt={`${a.name} — ảnh 3`}
+                fill
+                sizes="(max-width: 768px) 100vw, 30vw"
+                loading="lazy"
+                style={{ objectFit: "cover" }}
+              />
             </div>
             {gallery[3] && (
               <div>
-                <img src={gallery[3]} alt={a.name} />
+                <Image
+                  src={gallery[3]}
+                  alt={`${a.name} — ảnh 4`}
+                  fill
+                  sizes="(max-width: 768px) 100vw, 30vw"
+                  loading="lazy"
+                  style={{ objectFit: "cover" }}
+                />
               </div>
             )}
             {gallery[4] && (
               <div>
-                <img src={gallery[4]} alt={a.name} />
+                <Image
+                  src={gallery[4]}
+                  alt={`${a.name} — ảnh 5`}
+                  fill
+                  sizes="(max-width: 768px) 100vw, 30vw"
+                  loading="lazy"
+                  style={{ objectFit: "cover" }}
+                />
               </div>
             )}
           </div>
@@ -198,9 +239,10 @@ export default async function ApartmentDetail({
                 </p>
               )}
               {a.description && (
-                <p style={{ color: "var(--ink-700)", lineHeight: 1.8, fontSize: 16 }}>
-                  {a.description}
-                </p>
+                <div
+                  className="rte-output"
+                  dangerouslySetInnerHTML={{ __html: a.description }}
+                />
               )}
 
               <h3 style={{ marginTop: 48 }}>Thông số chi tiết</h3>

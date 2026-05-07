@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import {
   getAllDistrictSlugs,
@@ -8,7 +9,11 @@ import {
   getDistricts,
 } from "@/lib/data";
 import ApartmentCard from "@/components/ApartmentCard";
-import { breadcrumbJsonLd } from "@/lib/seo/jsonld";
+import {
+  apartmentListJsonLd,
+  breadcrumbJsonLd,
+  placeJsonLd,
+} from "@/lib/seo/jsonld";
 import { getSiteUrl, SITE_NAME } from "@/lib/seo/siteConfig";
 
 export const revalidate = 60;
@@ -60,17 +65,32 @@ export default async function DistrictPage({
 
   const otherDistricts = allDistricts.filter((x) => x.id !== d.id);
 
+  const base = getSiteUrl();
   const breadcrumb = breadcrumbJsonLd([
-    { name: "Trang chủ", url: getSiteUrl() },
-    { name: "Căn hộ", url: `${getSiteUrl()}/can-ho` },
-    { name: d.name, url: `${getSiteUrl()}/khu-vuc/${d.slug}` },
+    { name: "Trang chủ", url: base },
+    { name: "Căn hộ", url: `${base}/can-ho` },
+    { name: d.name, url: `${base}/khu-vuc/${d.slug}` },
   ]);
+  const place = placeJsonLd(d, apartments.length);
+  const itemList = apartmentListJsonLd(
+    apartments,
+    `${base}/khu-vuc/${d.slug}`,
+    `Căn hộ cho thuê tại ${d.name}`
+  );
 
   return (
     <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumb) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(place) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList) }}
       />
 
       {/* Header banner */}
@@ -84,14 +104,14 @@ export default async function DistrictPage({
         }}
       >
         {d.image && (
-          <img
+          <Image
             src={d.image}
-            alt={d.name}
+            alt={`Căn hộ cho thuê tại ${d.name}`}
+            fill
+            sizes="100vw"
+            priority
+            fetchPriority="high"
             style={{
-              position: "absolute",
-              inset: 0,
-              width: "100%",
-              height: "100%",
               objectFit: "cover",
               opacity: 0.45,
             }}
@@ -182,7 +202,9 @@ export default async function DistrictPage({
                 </Link>
               </div>
             ) : (
-              apartments.map((a) => <ApartmentCard key={a.id} apartment={a} />)
+              apartments.map((a, i) => (
+                <ApartmentCard key={a.id} apartment={a} priority={i < 3} />
+              ))
             )}
           </div>
         </div>
@@ -205,8 +227,18 @@ export default async function DistrictPage({
                   key={od.id}
                   href={`/khu-vuc/${od.slug}`}
                   className={`bento-cell ${["span-2", "span-2", "span-2", "span-3", "span-3"][i] || "span-2"}`}
+                  aria-label={`Căn hộ cho thuê tại ${od.name}`}
                 >
-                  {od.image && <img src={od.image} alt={od.name} loading="lazy" />}
+                  {od.image && (
+                    <Image
+                      src={od.image}
+                      alt={`Căn hộ cho thuê tại ${od.name}`}
+                      fill
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                      loading="lazy"
+                      style={{ objectFit: "cover" }}
+                    />
+                  )}
                   <div className="bento-cell-content">
                     <h3>{od.name}</h3>
                     {od.description && <p>{od.description}</p>}

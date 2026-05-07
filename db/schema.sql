@@ -74,3 +74,27 @@ CREATE INDEX IF NOT EXISTS idx_apartments_price    ON apartments(price_monthly);
 CREATE INDEX IF NOT EXISTS idx_apartments_type     ON apartments(type);
 CREATE INDEX IF NOT EXISTS idx_apartments_featured ON apartments(is_featured) WHERE is_featured = TRUE;
 CREATE INDEX IF NOT EXISTS idx_apartments_hero     ON apartments(is_hero) WHERE is_hero = TRUE;
+
+CREATE TABLE IF NOT EXISTS contact_submissions (
+  id            SERIAL PRIMARY KEY,
+  name          VARCHAR(120) NOT NULL,
+  phone         VARCHAR(40)  NOT NULL,
+  email         VARCHAR(120),
+  budget        VARCHAR(80),
+  type          VARCHAR(80),
+  district      VARCHAR(150),
+  note          TEXT,
+  status        VARCHAR(20)  NOT NULL DEFAULT 'new',
+                            -- new | read | replied | archived
+  ip            VARCHAR(45),
+  user_agent    TEXT,
+  source        VARCHAR(60)  DEFAULT 'lien-he',
+                            -- lien-he | apartment | hero-cta | ...
+  created_at    TIMESTAMPTZ  DEFAULT NOW(),
+  updated_at    TIMESTAMPTZ  DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_contact_status_created
+  ON contact_submissions(status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_contact_created
+  ON contact_submissions(created_at DESC);

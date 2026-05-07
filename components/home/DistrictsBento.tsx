@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import type { District } from "@/lib/types";
 
 interface Props {
@@ -36,9 +37,18 @@ export default function DistrictsBento({ districts }: Props) {
               key={d.id}
               href={`/khu-vuc/${d.slug}`}
               className={`bento-cell ${SPANS[i] || "span-2"}`}
-              aria-label={d.name}
+              aria-label={`Căn hộ cho thuê tại ${d.name}`}
             >
-              {d.image && <img src={d.image} alt={d.name} loading="lazy" />}
+              {d.image && (
+                <Image
+                  src={d.image}
+                  alt={`Căn hộ cho thuê tại ${d.name}`}
+                  fill
+                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                  loading="lazy"
+                  style={{ objectFit: "cover" }}
+                />
+              )}
               {!!d.apartment_count && (
                 <span className="bento-tag">{d.apartment_count} căn</span>
               )}

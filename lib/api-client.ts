@@ -1,6 +1,11 @@
 "use client";
 
-import type { Apartment, District } from "./types";
+import type {
+  Apartment,
+  ContactStatus,
+  ContactSubmission,
+  District,
+} from "./types";
 
 const TOKEN_KEY = "homi.token";
 
@@ -117,4 +122,60 @@ export async function apiDeleteApartment(id: number) {
   return request<{ id: number }>(`/api/apartments/${id}`, {
     method: "DELETE",
   });
+}
+
+// ============== CONTACT ==============
+
+export interface ContactSubmitInput {
+  name: string;
+  phone: string;
+  email?: string;
+  budget?: string;
+  type?: string;
+  district?: string;
+  note?: string;
+  source?: string;
+}
+
+export async function apiSubmitContact(data: ContactSubmitInput) {
+  return request<ContactSubmission>("/api/contact", {
+    method: "POST",
+    body: JSON.stringify(data),
+    auth: false,
+  });
+}
+
+export interface ContactSummary {
+  new: number;
+  read: number;
+  replied: number;
+  archived: number;
+  total: number;
+}
+
+export async function apiListContacts(
+  params: { status?: ContactStatus | ""; q?: string; limit?: number } = {}
+) {
+  const qs = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) {
+    if (v === undefined || v === "" || v === null) continue;
+    qs.append(k, String(v));
+  }
+  const url = `/api/contact${qs.toString() ? "?" + qs.toString() : ""}`;
+  return request<{ items: ContactSubmission[]; summary: ContactSummary }>(url);
+}
+
+export async function apiGetContact(id: number) {
+  return request<ContactSubmission>(`/api/contact/${id}`);
+}
+
+export async function apiUpdateContactStatus(id: number, status: ContactStatus) {
+  return request<ContactSubmission>(`/api/contact/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify({ status }),
+  });
+}
+
+export async function apiDeleteContact(id: number) {
+  return request<{ id: number }>(`/api/contact/${id}`, { method: "DELETE" });
 }

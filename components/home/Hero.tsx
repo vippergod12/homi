@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import type { Apartment } from "@/lib/types";
 import { pickHero } from "@/lib/utils/image";
 import { formatPriceMonthly } from "@/lib/utils/format";
@@ -68,10 +69,25 @@ export default function Hero({ hero }: Props) {
 
         <div className="hero-visual">
           <div className="hero-image-card hero-image-1">
-            <img src={img1} alt={main?.name || "Căn hộ HOMI"} />
+            <Image
+              src={img1}
+              alt={main?.name || "Căn hộ chung cư cao cấp HOMI cho thuê tại TP.HCM"}
+              fill
+              sizes="(max-width: 768px) 100vw, 50vw"
+              priority
+              fetchPriority="high"
+              style={{ objectFit: "cover" }}
+            />
           </div>
           <div className="hero-image-card hero-image-2">
-            <img src={img2} alt={second?.name || "Căn hộ HOMI"} />
+            <Image
+              src={img2}
+              alt={second?.name || "Căn hộ HOMI"}
+              fill
+              sizes="(max-width: 768px) 60vw, 30vw"
+              loading="lazy"
+              style={{ objectFit: "cover" }}
+            />
           </div>
 
           {main && (

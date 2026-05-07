@@ -4,6 +4,7 @@ import { sql } from "@/lib/server/db";
 import { requireAuth } from "@/lib/server/auth";
 import { badRequest, created, ok, serverError, unauthorized } from "@/lib/server/http";
 import { slugify } from "@/lib/utils/slug";
+import { sanitizeRichText } from "@/lib/utils/sanitize";
 import { revalidatePath } from "next/cache";
 
 export const dynamic = "force-dynamic";
@@ -83,7 +84,7 @@ export async function POST(req: NextRequest) {
         body?.water_rate ? Number(body.water_rate) : 0,
         body?.min_lease_months ? Number(body.min_lease_months) : 6,
         Array.isArray(body?.amenities) ? body.amenities : [],
-        body?.description || null,
+        sanitizeRichText(body?.description) || null,
         body?.short_description || null,
         body?.hero_image ||
           (Array.isArray(body?.images) && body.images[0]) ||

@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { getZaloUrl, getHotline } from "@/lib/utils/zalo";
+import { apiSubmitContact } from "@/lib/api-client";
 
 const BUDGET_OPTIONS = [
   "Dưới 10 triệu",
@@ -29,8 +30,9 @@ export default function ContactForm() {
   const [errors, setErrors] = useState<FormErrors>({});
   const [touched, setTouched] = useState<{ [k: string]: boolean }>({});
   const [submitted, setSubmitted] = useState(false);
-  const [zaloOpened, setZaloOpened] = useState<string | null>(null);
+  const [serverError, setServerError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const [submittedId, setSubmittedId] = useState<number | null>(null);
 
   const validate = (): FormErrors => {
     const errs: FormErrors = {};
@@ -51,9 +53,10 @@ export default function ContactForm() {
     setErrors((prev) => ({ ...prev, [field]: errs[field] }));
   };
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setTouched({ name: true, phone: true });
+    setServerError(null);
     const errs = validate();
     setErrors(errs);
     if (Object.keys(errs).length > 0) {
@@ -64,36 +67,35 @@ export default function ContactForm() {
       return;
     }
 
-    const lines = [
-      `Chào HOMI, mình muốn được tư vấn căn hộ:`,
-      `• Họ tên: ${name.trim()}`,
-      `• SĐT: ${phone.trim()}`,
-      `• Ngân sách: ${budget}`,
-      `• Loại căn: ${type}`,
-      district ? `• Khu vực mong muốn: ${district.trim()}` : null,
-      note ? `• Ghi chú: ${note.trim()}` : null,
-    ]
-      .filter(Boolean)
-      .join("\n");
+    try {
+      const saved = await apiSubmitContact({
+        name: name.trim(),
+        phone: phone.trim(),
+        budget,
+        type,
+        district: district.trim() || undefined,
+        note: note.trim() || undefined,
+        source: "lien-he",
+      });
+      setSubmittedId(saved.id);
 
-    const zaloUrl = getZaloUrl(lines);
+      // Tạo cảm giác "chuyển trang mượt": fade-out form, fade-in success
+      startTransition(() => {
+        setSubmitted(true);
+      });
 
-    // Mở Zalo trong tab mới — KHÔNG điều hướng trang hiện tại
-    if (zaloUrl && zaloUrl !== "#") {
-      window.open(zaloUrl, "_blank", "noopener,noreferrer");
+      // Cuộn về đầu form cho người dùng thấy thông báo (smooth)
+      setTimeout(() => {
+        const node = document.querySelector(".contact-form");
+        node?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 80);
+    } catch (err) {
+      setServerError(
+        err instanceof Error
+          ? err.message
+          : "Không gửi được yêu cầu. Vui lòng thử lại."
+      );
     }
-    setZaloOpened(zaloUrl);
-
-    // Tạo cảm giác "chuyển trang mượt": fade-out form, fade-in success
-    startTransition(() => {
-      setSubmitted(true);
-    });
-
-    // Cuộn về đầu form cho người dùng thấy thông báo (smooth)
-    setTimeout(() => {
-      const node = document.querySelector(".contact-form");
-      node?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 80);
   };
 
   const reset = () => {
@@ -105,8 +107,9 @@ export default function ContactForm() {
     setType(TYPE_OPTIONS[2]);
     setErrors({});
     setTouched({});
-    setZaloOpened(null);
+    setSubmittedId(null);
     setSubmitted(false);
+    setServerError(null);
   };
 
   const hotline = getHotline();
@@ -141,6 +144,15 @@ export default function ContactForm() {
           (giờ hành chính).
         </p>
 
+        {submittedId && (
+          <p className="success-code">
+            Mã yêu cầu của bạn:{" "}
+            <strong className="num">
+              #{submittedId.toString().padStart(5, "0")}
+            </strong>
+          </p>
+        )}
+
         <ul className="success-summary">
           <li>
             <span>Loại căn</span>
@@ -159,16 +171,32 @@ export default function ContactForm() {
         </ul>
 
         <div className="success-actions">
-          {zaloOpened && zaloOpened !== "#" && (
-            <a
-              href={zaloOpened}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn btn-accent"
-            >
-              Mở lại Zalo
-            </a>
-          )}
+          {(() => {
+            const zaloShortcutMsg = [
+              `Chào HOMI, mình vừa gửi yêu cầu trên website${
+                submittedId ? ` (mã #${submittedId})` : ""
+              }:`,
+              `• Họ tên: ${name.trim()}`,
+              `• SĐT: ${phone.trim()}`,
+              `• Ngân sách: ${budget} · Loại căn: ${type}`,
+              district ? `• Khu vực: ${district.trim()}` : null,
+              note ? `• Ghi chú: ${note.trim()}` : null,
+              `Mong được tư vấn sớm.`,
+            ]
+              .filter(Boolean)
+              .join("\n");
+            const zaloUrl = getZaloUrl(zaloShortcutMsg);
+            return zaloUrl && zaloUrl !== "#" ? (
+              <a
+                href={zaloUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-accent"
+              >
+                Nhắn Zalo cho HOMI
+              </a>
+            ) : null;
+          })()}
           {hotline && (
             <a href={`tel:${hotline}`} className="btn btn-ghost">
               Gọi {hotline}
@@ -194,8 +222,8 @@ export default function ContactForm() {
         </span>
         <h2>Tìm căn hộ phù hợp với bạn.</h2>
         <p>
-          Điền thông tin bên dưới — đội tư vấn HOMI sẽ gửi danh sách 5–7 căn phù
-          hợp nhất qua Zalo trong vòng 30 phút.
+          Điền thông tin bên dưới — đội tư vấn HOMI sẽ phản hồi qua điện thoại /
+          Zalo trong vòng 30 phút (giờ hành chính).
         </p>
       </header>
 
@@ -280,12 +308,18 @@ export default function ContactForm() {
           />
         </div>
 
+        {serverError && (
+          <div className="contact-form-server-error" role="alert">
+            <strong>Có lỗi xảy ra.</strong> {serverError}
+          </div>
+        )}
+
         <button
           type="submit"
           className="btn btn-accent btn-lg contact-form-submit"
           disabled={isPending}
         >
-          {isPending ? "Đang gửi..." : "Gửi yêu cầu qua Zalo"}
+          {isPending ? "Đang gửi..." : "Gửi yêu cầu tư vấn"}
         </button>
 
         <p className="contact-form-note">

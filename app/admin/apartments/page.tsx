@@ -9,12 +9,18 @@ import {
   apiGetDistricts,
   apiUpdateApartment,
 } from "@/lib/api-client";
-import type { Apartment, ApartmentType, District } from "@/lib/types";
+import type { Apartment, ApartmentStatus, ApartmentType, District } from "@/lib/types";
 import Modal from "@/components/Modal";
 import ImagePicker from "@/components/ImagePicker";
 import TagsInput from "@/components/TagsInput";
+import Pagination from "@/components/Pagination";
+import RowMenu from "@/components/RowMenu";
+import RichTextEditor from "@/components/RichTextEditor";
+import Switch from "@/components/Switch";
+
+const PAGE_SIZE = 10;
 import { slugify } from "@/lib/utils/slug";
-import { formatPriceMonthly, formatTypeShort, formatStatusLabel } from "@/lib/utils/format";
+import { formatPriceMonthly, formatTypeShort } from "@/lib/utils/format";
 
 const TYPES: { v: ApartmentType; label: string }[] = [
   { v: "studio", label: "Studio" },
@@ -98,6 +104,8 @@ export default function AdminApartmentsPage() {
   const [search, setSearch] = useState("");
   const [filterDistrict, setFilterDistrict] = useState("");
   const [filterStatus, setFilterStatus] = useState("");
+  const [page, setPage] = useState(1);
+  const [togglingId, setTogglingId] = useState<number | null>(null);
 
   const reload = async () => {
     setLoading(true);
@@ -139,6 +147,18 @@ export default function AdminApartmentsPage() {
     });
   }, [list, search, filterDistrict, filterStatus]);
 
+  // Reset trang khi đổi filter / search
+  useEffect(() => {
+    setPage(1);
+  }, [search, filterDistrict, filterStatus]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paged = filtered.slice(
+    (safePage - 1) * PAGE_SIZE,
+    safePage * PAGE_SIZE
+  );
+
   const close = () => {
     setEditing(null);
     setError(null);
@@ -176,6 +196,31 @@ export default function AdminApartmentsPage() {
     if (!confirm(`Xoá căn "${a.name}"? Hành động này không thể hoàn tác.`)) return;
     await apiDeleteApartment(a.id);
     await reload();
+  };
+
+  // Toggle nhanh: available ↔ rented. Dùng optimistic update.
+  // Maintenance phải vào form sửa để đổi (giữ nguyên semantic 3 trạng thái).
+  const toggleStatus = async (a: Apartment) => {
+    if (a.status === "maintenance") return;
+    const newStatus: ApartmentStatus =
+      a.status === "available" ? "rented" : "available";
+    const prevStatus = a.status;
+    setTogglingId(a.id);
+    setList((prev) =>
+      prev.map((x) => (x.id === a.id ? { ...x, status: newStatus } : x))
+    );
+    try {
+      await apiUpdateApartment(a.id, { status: newStatus });
+    } catch (e) {
+      setList((prev) =>
+        prev.map((x) => (x.id === a.id ? { ...x, status: prevStatus } : x))
+      );
+      alert(
+        e instanceof Error ? e.message : "Không cập nhật được trạng thái"
+      );
+    } finally {
+      setTogglingId(null);
+    }
   };
 
   return (
@@ -221,8 +266,9 @@ export default function AdminApartmentsPage() {
         {loading ? (
           <div className="loading-block">Đang tải...</div>
         ) : (
-          <div style={{ overflowX: "auto" }}>
-            <table className="admin-table">
+          <>
+          <div className="admin-table-scroll">
+            <table className="admin-table cols-apartments">
               <thead>
                 <tr>
                   <th>Căn hộ</th>
@@ -231,19 +277,19 @@ export default function AdminApartmentsPage() {
                   <th>Giá / tháng</th>
                   <th>Trạng thái</th>
                   <th>★</th>
-                  <th style={{ width: 180 }}></th>
+                  <th></th>
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((a) => (
+                {paged.map((a) => (
                   <tr key={a.id}>
                     <td>
-                      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
                         {a.hero_image || a.images[0] ? (
                           <img
                             src={a.hero_image || a.images[0]}
                             alt=""
-                            style={{ width: 56, height: 56, borderRadius: 8, objectFit: "cover" }}
+                            style={{ width: 56, height: 56, borderRadius: 8, objectFit: "cover", flexShrink: 0 }}
                           />
                         ) : (
                           <div
@@ -252,63 +298,72 @@ export default function AdminApartmentsPage() {
                               height: 56,
                               borderRadius: 8,
                               background: "var(--cream-200)",
+                              flexShrink: 0,
                             }}
                           />
                         )}
-                        <div>
-                          <div style={{ fontWeight: 600 }}>{a.name}</div>
-                          <div style={{ fontSize: 12.5, color: "var(--text-soft)" }}>
+                        <div className="cell-stack" style={{ minWidth: 0, flex: 1 }}>
+                          <div style={{ fontWeight: 600 }} title={a.name}>{a.name}</div>
+                          <div style={{ fontSize: 12.5, color: "var(--text-soft)" }} title={`/can-ho/${a.slug}`}>
                             /can-ho/{a.slug}
                           </div>
                         </div>
                       </div>
                     </td>
-                    <td>{a.district_name}</td>
+                    <td title={a.district_name || ""}>{a.district_name}</td>
                     <td>{formatTypeShort(a.type)}</td>
                     <td>{formatPriceMonthly(a.price_monthly)}</td>
                     <td>
-                      <span
-                        className="chip"
-                        style={{
-                          background:
+                      <div className="status-toggle">
+                        <Switch
+                          size="sm"
+                          checked={a.status === "available"}
+                          disabled={
+                            a.status === "maintenance" || togglingId === a.id
+                          }
+                          onChange={() => toggleStatus(a)}
+                          ariaLabel={
                             a.status === "available"
-                              ? "var(--sage-100)"
-                              : a.status === "rented"
-                              ? "var(--terra-100)"
-                              : "var(--cream-200)",
-                          color:
-                            a.status === "available"
-                              ? "var(--sage-800)"
-                              : a.status === "rented"
-                              ? "var(--terra-700)"
-                              : "var(--ink-700)",
-                        }}
-                      >
-                        {formatStatusLabel(a.status)}
-                      </span>
+                              ? "Còn phòng — bấm để đóng (đã cho thuê)"
+                              : "Đã cho thuê — bấm để mở (còn phòng)"
+                          }
+                        />
+                        <span className={`status-label status-label--${a.status}`}>
+                          {a.status === "available"
+                            ? "Còn phòng"
+                            : a.status === "rented"
+                            ? "Đã cho thuê"
+                            : "Bảo trì"}
+                        </span>
+                      </div>
                     </td>
                     <td>
                       {a.is_featured && <span title="Nổi bật" style={{ color: "var(--terra-500)" }}>★</span>}
                       {a.is_hero && <span title="Hero" style={{ color: "var(--sage-700)", marginLeft: 4 }}>◆</span>}
                     </td>
                     <td style={{ textAlign: "right" }}>
-                      <button
-                        className="btn btn-ghost btn-sm"
-                        onClick={() => setEditing(a)}
-                        style={{ marginRight: 6 }}
-                      >
-                        Sửa
-                      </button>
-                      <button
-                        className="btn btn-sm"
-                        style={{
-                          background: "rgba(187,106,58,0.10)",
-                          color: "var(--terra-700)",
-                        }}
-                        onClick={() => remove(a)}
-                      >
-                        Xoá
-                      </button>
+                      <RowMenu
+                        items={[
+                          {
+                            label: "Sửa",
+                            icon: <PencilIcon />,
+                            onClick: () => setEditing(a),
+                          },
+                          {
+                            label: "Xem trên website",
+                            icon: <ExternalIcon />,
+                            onClick: () =>
+                              window.open(`/can-ho/${a.slug}`, "_blank"),
+                          },
+                          { label: "", divider: true },
+                          {
+                            label: "Xoá",
+                            icon: <TrashIcon />,
+                            variant: "danger",
+                            onClick: () => remove(a),
+                          },
+                        ]}
+                      />
                     </td>
                   </tr>
                 ))}
@@ -322,6 +377,14 @@ export default function AdminApartmentsPage() {
               </tbody>
             </table>
           </div>
+          <Pagination
+            currentPage={safePage}
+            totalPages={totalPages}
+            onChange={setPage}
+            totalItems={filtered.length}
+            pageSize={PAGE_SIZE}
+          />
+          </>
         )}
       </div>
 
@@ -581,14 +644,23 @@ export default function AdminApartmentsPage() {
               </div>
               <div style={{ marginTop: 12 }}>
                 <label className="label">Mô tả chi tiết</label>
-                <textarea
-                  rows={5}
+                <RichTextEditor
                   value={editing.description || ""}
-                  onChange={(e) =>
-                    setEditing({ ...editing, description: e.target.value })
+                  onChange={(html) =>
+                    setEditing({ ...editing, description: html })
                   }
                   placeholder="Mô tả về căn hộ, view, nội thất, cộng đồng cư dân, tiện ích quanh khu..."
+                  minHeight={240}
                 />
+                <p
+                  style={{
+                    fontSize: 12,
+                    color: "var(--text-soft)",
+                    marginTop: 6,
+                  }}
+                >
+                  Hỗ trợ định dạng: in đậm, nghiêng, gạch chân, danh sách, tiêu đề, trích dẫn, liên kết...
+                </p>
               </div>
             </Section>
 
@@ -690,5 +762,30 @@ function Section({ title, children }: { title: string; children: React.ReactNode
       <div className="admin-section-title">{title}</div>
       {children}
     </div>
+  );
+}
+
+function PencilIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z" />
+    </svg>
+  );
+}
+
+function TrashIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6h14Z" />
+      <path d="M10 11v6M14 11v6" />
+    </svg>
+  );
+}
+
+function ExternalIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M15 3h6v6M10 14 21 3M21 14v7H3V3h7" />
+    </svg>
   );
 }

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SITE_NAME } from "@/lib/seo/siteConfig";
+import Image from "next/image";
+import { SITE_NAME, getSiteUrl } from "@/lib/seo/siteConfig";
+import { aboutPageJsonLd, breadcrumbJsonLd } from "@/lib/seo/jsonld";
 
 export const metadata: Metadata = {
   title: "Về chúng tôi",
@@ -28,8 +30,21 @@ const values = [
 ];
 
 export default function AboutPage() {
+  const breadcrumb = breadcrumbJsonLd([
+    { name: "Trang chủ", url: getSiteUrl() },
+    { name: "Về chúng tôi", url: `${getSiteUrl()}/ve-chung-toi` },
+  ]);
+
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(aboutPageJsonLd()) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumb) }}
+      />
       <section className="hero" style={{ paddingTop: 80 }}>
         <span className="hero-blob a" aria-hidden />
         <div className="container">
@@ -57,9 +72,13 @@ export default function AboutPage() {
         <div className="container">
           <div className="story-grid">
             <div className="story-image">
-              <img
+              <Image
                 src="https://images.unsplash.com/photo-1502672023488-70e25813eb80?auto=format&fit=crop&w=1600&q=80"
-                alt="HOMI team"
+                alt={`Đội ngũ ${SITE_NAME} đang tư vấn căn hộ chung cư cho thuê`}
+                fill
+                sizes="(max-width: 1024px) 100vw, 50vw"
+                loading="lazy"
+                style={{ objectFit: "cover" }}
               />
               <div className="story-badge">
                 <strong>40+</strong>

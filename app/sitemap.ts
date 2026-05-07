@@ -9,11 +9,36 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date().toISOString();
 
   const staticPages: MetadataRoute.Sitemap = [
-    { url: `${base}/`, lastModified: now, changeFrequency: "daily", priority: 1.0 },
-    { url: `${base}/can-ho`, lastModified: now, changeFrequency: "daily", priority: 0.95 },
-    { url: `${base}/dich-vu`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
-    { url: `${base}/ve-chung-toi`, lastModified: now, changeFrequency: "monthly", priority: 0.6 },
-    { url: `${base}/lien-he`, lastModified: now, changeFrequency: "monthly", priority: 0.6 },
+    {
+      url: `${base}/`,
+      lastModified: now,
+      changeFrequency: "daily",
+      priority: 1.0,
+    },
+    {
+      url: `${base}/can-ho`,
+      lastModified: now,
+      changeFrequency: "daily",
+      priority: 0.95,
+    },
+    {
+      url: `${base}/dich-vu`,
+      lastModified: now,
+      changeFrequency: "monthly",
+      priority: 0.7,
+    },
+    {
+      url: `${base}/ve-chung-toi`,
+      lastModified: now,
+      changeFrequency: "monthly",
+      priority: 0.6,
+    },
+    {
+      url: `${base}/lien-he`,
+      lastModified: now,
+      changeFrequency: "monthly",
+      priority: 0.6,
+    },
   ];
 
   const [districts, apartments] = await Promise.all([
@@ -26,6 +51,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     lastModified: d.updated_at || now,
     changeFrequency: "weekly",
     priority: 0.85,
+    images: d.image ? [d.image] : undefined,
   }));
 
   const apartmentPages: MetadataRoute.Sitemap = apartments.map((a) => ({
@@ -33,6 +59,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     lastModified: a.updated_at || now,
     changeFrequency: "weekly",
     priority: 0.8,
+    images: a.hero_image ? [a.hero_image] : undefined,
   }));
 
   return [...staticPages, ...districtPages, ...apartmentPages];

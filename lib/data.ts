@@ -183,17 +183,34 @@ export async function getRelatedApartments(
   return rows.map(mapApartment);
 }
 
-export async function getAllApartmentSlugs(): Promise<{ slug: string; updated_at: string }[]> {
+export async function getAllApartmentSlugs(): Promise<
+  { slug: string; updated_at: string; hero_image: string | null; name: string }[]
+> {
   const rows = (await sql.query(
-    `SELECT slug, updated_at FROM apartments WHERE status = 'available' ORDER BY updated_at DESC LIMIT 1000`
-  )) as Array<{ slug: string; updated_at: string }>;
+    `SELECT slug, updated_at, hero_image, name FROM apartments
+     WHERE status = 'available'
+     ORDER BY updated_at DESC LIMIT 1000`
+  )) as Array<{
+    slug: string;
+    updated_at: string;
+    hero_image: string | null;
+    name: string;
+  }>;
   return rows;
 }
 
-export async function getAllDistrictSlugs(): Promise<{ slug: string; updated_at: string }[]> {
+export async function getAllDistrictSlugs(): Promise<
+  { slug: string; updated_at: string; image: string | null; name: string }[]
+> {
   const rows = (await sql.query(
-    `SELECT slug, updated_at FROM districts ORDER BY sort_order ASC LIMIT 200`
-  )) as Array<{ slug: string; updated_at: string }>;
+    `SELECT slug, updated_at, image, name FROM districts
+     ORDER BY sort_order ASC LIMIT 200`
+  )) as Array<{
+    slug: string;
+    updated_at: string;
+    image: string | null;
+    name: string;
+  }>;
   return rows;
 }
 
