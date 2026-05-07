@@ -124,6 +124,23 @@ export async function apiDeleteApartment(id: number) {
   });
 }
 
+// ============== FEATURED ==============
+
+export async function apiListFeatured() {
+  return request<Apartment[]>("/api/featured");
+}
+
+/**
+ * Lưu danh sách căn featured + thứ tự hiển thị.
+ * Body: { ids: số nguyên[] } theo thứ tự muốn hiển thị (top-down).
+ */
+export async function apiSaveFeatured(ids: number[]) {
+  return request<{ items: Apartment[]; count: number }>("/api/featured", {
+    method: "PATCH",
+    body: JSON.stringify({ ids }),
+  });
+}
+
 // ============== CONTACT ==============
 
 export interface ContactSubmitInput {

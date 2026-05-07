@@ -57,6 +57,9 @@ CREATE TABLE IF NOT EXISTS apartments (
   status            VARCHAR(20) DEFAULT 'available',
                             -- available | rented | maintenance
   is_featured       BOOLEAN DEFAULT FALSE,
+  featured_order    INT,
+                            -- vị trí hiển thị trong section "Tiêu biểu" trên homepage
+                            -- NULL khi không thuộc danh sách tiêu biểu
   is_hero           BOOLEAN DEFAULT FALSE,
 
   views             INT DEFAULT 0,
@@ -73,6 +76,10 @@ CREATE INDEX IF NOT EXISTS idx_apartments_status   ON apartments(status);
 CREATE INDEX IF NOT EXISTS idx_apartments_price    ON apartments(price_monthly);
 CREATE INDEX IF NOT EXISTS idx_apartments_type     ON apartments(type);
 CREATE INDEX IF NOT EXISTS idx_apartments_featured ON apartments(is_featured) WHERE is_featured = TRUE;
+
+ALTER TABLE apartments ADD COLUMN IF NOT EXISTS featured_order INT;
+CREATE INDEX IF NOT EXISTS idx_apartments_featured_order
+  ON apartments(featured_order) WHERE is_featured = TRUE;
 CREATE INDEX IF NOT EXISTS idx_apartments_hero     ON apartments(is_hero) WHERE is_hero = TRUE;
 
 CREATE TABLE IF NOT EXISTS contact_submissions (

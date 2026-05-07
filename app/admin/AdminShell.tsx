@@ -10,6 +10,7 @@ const links = [
   { href: "/admin", label: "Tổng quan", icon: "📊" },
   { href: "/admin/apartments", label: "Căn hộ", icon: "🏠" },
   { href: "/admin/districts", label: "Khu vực", icon: "📍" },
+  { href: "/admin/tieu-bieu", label: "Tiêu biểu", icon: "★" },
   { href: "/admin/lien-he", label: "Liên hệ", icon: "✉" },
 ];
 

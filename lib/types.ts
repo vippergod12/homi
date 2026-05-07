@@ -58,6 +58,8 @@ export interface Apartment {
 
   status: ApartmentStatus;
   is_featured: boolean;
+  /** Vị trí trong danh sách "Tiêu biểu" trên homepage. NULL = không hiển thị. */
+  featured_order: number | null;
   is_hero: boolean;
 
   views: number;

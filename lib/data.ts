@@ -11,7 +11,7 @@ const APARTMENT_SELECT = `
   a.water_rate, a.min_lease_months,
   a.amenities, a.description, a.short_description,
   a.hero_image, a.images,
-  a.status, a.is_featured, a.is_hero, a.views, a.available_from,
+  a.status, a.is_featured, a.featured_order, a.is_hero, a.views, a.available_from,
   a.contact_phone,
   a.created_at, a.updated_at
 `;
@@ -145,9 +145,24 @@ export async function getFeaturedApartments(limit = 6): Promise<Apartment[]> {
      FROM apartments a
      LEFT JOIN districts d ON d.id = a.district_id
      WHERE a.status = 'available' AND a.is_featured = TRUE
-     ORDER BY a.updated_at DESC
+     ORDER BY a.featured_order ASC NULLS LAST, a.updated_at DESC
      LIMIT $1`,
     [limit]
+  )) as Array<Record<string, unknown>>;
+  return rows.map(mapApartment);
+}
+
+/**
+ * Lấy toàn bộ căn featured đã sắp xếp — dùng cho trang admin /admin/tieu-bieu.
+ * Không giới hạn status để admin vẫn nhìn thấy "Đã có khách" nếu lỡ feature.
+ */
+export async function getFeaturedApartmentsForAdmin(): Promise<Apartment[]> {
+  const rows = (await sql.query(
+    `SELECT ${APARTMENT_SELECT}
+     FROM apartments a
+     LEFT JOIN districts d ON d.id = a.district_id
+     WHERE a.is_featured = TRUE
+     ORDER BY a.featured_order ASC NULLS LAST, a.updated_at DESC`
   )) as Array<Record<string, unknown>>;
   return rows.map(mapApartment);
 }
