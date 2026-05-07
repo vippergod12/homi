@@ -72,6 +72,12 @@
 * { box-sizing: border-box; }
 *::before, *::after { box-sizing: border-box; }
 
+html {
+  scroll-behavior: smooth;
+  /* Đảm bảo anchor link không bị navbar fixed che mất */
+  scroll-padding-top: 90px;
+}
+
 html, body {
   margin: 0;
   padding: 0;
@@ -2147,4 +2153,93 @@ input:focus, textarea:focus, select:focus {
 .scrollbar-thin::-webkit-scrollbar-thumb {
   background: var(--cream-300);
   border-radius: 8px;
+}
+
+/* ============================================================
+   Page transitions (App Router template.tsx re-mount)
+   ============================================================ */
+.page-transition {
+  animation: page-fade-in 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: top center;
+  will-change: opacity, transform, filter;
+}
+
+.page-transition--admin {
+  animation: page-fade-in-admin 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes page-fade-in {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+    filter: blur(2px);
+  }
+  60% {
+    filter: blur(0);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+@keyframes page-fade-in-admin {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Stagger nhẹ cho hero / section đầu để cảm giác "nổi" mượt */
+.page-transition > section:first-child,
+.page-transition > main > section:first-child,
+.page-transition > .container > section:first-child {
+  animation: page-section-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: 0.05s;
+}
+
+@keyframes page-section-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Active link trên navbar có line transition mượt */
+.navbar a {
+  transition: color 0.22s ease;
+}
+
+/* Mọi <a> nội bộ: smooth color/background */
+a {
+  transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
+}
+
+/* Tôn trọng người dùng tắt animation (a11y) */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .page-transition,
+  .page-transition--admin,
+  .page-transition > section:first-child,
+  .page-transition > main > section:first-child,
+  .page-transition > .container > section:first-child {
+    animation: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
 }
