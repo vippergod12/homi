@@ -10,12 +10,29 @@ let _client: NeonQueryFunction<false, false> | null = null;
  * a ByteString". Trim và báo lỗi sớm với thông báo dễ hiểu.
  */
 function validateConnectionString(raw: string): string {
-  // Trim whitespace + zero-width chars + BOM
-  const cleaned = raw
-    .trim()
-    .replace(/^\uFEFF/, "") // BOM
+  // 1) Cắt mọi thứ từ ký tự xuống dòng đầu tiên trở đi.
+  //    Trên Vercel, user đôi khi paste cả block .env vào ô input của 1 biến →
+  //    DATABASE_URL sẽ kèm theo các dòng comment phía dưới.
+  // 2) Strip BOM, zero-width và bao quanh bằng quote (nếu có).
+  let cleaned = raw
+    .replace(/^\uFEFF/, "") // BOM ở đầu
     .replace(/[\u200B-\u200D\u2060]/g, ""); // zero-width
+  const nlIdx = cleaned.search(/[\r\n]/);
+  if (nlIdx >= 0) cleaned = cleaned.slice(0, nlIdx);
+  cleaned = cleaned.trim();
 
+  // Nếu user paste cả `DATABASE_URL="..."` thì cố gắng bóc quote/prefix.
+  cleaned = cleaned.replace(/^DATABASE_URL\s*=\s*/i, "");
+  if (
+    (cleaned.startsWith('"') && cleaned.endsWith('"')) ||
+    (cleaned.startsWith("'") && cleaned.endsWith("'"))
+  ) {
+    cleaned = cleaned.slice(1, -1).trim();
+  }
+
+  // Validate ASCII — Neon HTTP driver gửi DATABASE_URL trong header,
+  // header chỉ chấp nhận ByteString (Latin-1 0..255). Chúng ta nghiêm ngặt
+  // hơn 1 chút (chỉ ASCII printable) để tránh paste nhầm tiếng Việt.
   for (let i = 0; i < cleaned.length; i++) {
     const code = cleaned.charCodeAt(i);
     if (code > 0x7f) {
@@ -24,9 +41,17 @@ function validateConnectionString(raw: string): string {
       throw new Error(
         `DATABASE_URL chứa ký tự không hợp lệ "${char}" (${hex}) tại vị trí ${i}. ` +
           `Connection string PostgreSQL chỉ được dùng ký tự ASCII. ` +
-          `Hãy kiểm tra file .env, đảm bảo không có ký tự tiếng Việt / dấu / ký tự ẩn lọt vào.`
+          `Hãy kiểm tra biến môi trường (.env hoặc Vercel Project Settings → Environment Variables), ` +
+          `đảm bảo chỉ paste DUY NHẤT chuỗi connection, không kèm comment hay tiếng Việt.`
       );
     }
+  }
+
+  if (!/^postgres(?:ql)?:\/\//i.test(cleaned)) {
+    throw new Error(
+      `DATABASE_URL không bắt đầu bằng "postgres://" hoặc "postgresql://" — ` +
+        `giá trị nhận được: "${cleaned.slice(0, 40)}…"`
+    );
   }
   return cleaned;
 }
